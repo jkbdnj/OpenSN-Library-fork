@@ -95,7 +95,7 @@ func RegisterHandlers(r *gin.Engine) {
 }
 
 func RegisterStatics(r *gin.Engine) {
-	r.NoRoute(func(c *gin.Context) { // 当 API 不存在时，返回静态文件
+	r.NoRoute(func(c *gin.Context) { // Serve static files when the API route does not exist
 		path := c.Request.URL.Path
 		s := strings.Split(path, ".")
 		prefix := "dist/build"

@@ -1,4 +1,4 @@
-# 默认注释了源码镜像以提高 apt update 速度，如有需要可自行取消注释
+# Source mirrors are commented out by default to speed up apt update; uncomment them if needed
 deb http://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy main restricted universe multiverse
 # deb-src http://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy main restricted universe multiverse
 deb http://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy-updates main restricted universe multiverse
@@ -9,6 +9,6 @@ deb http://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy-backports main restricted 
 deb http://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy-security main restricted universe multiverse
 # deb-src http://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy-security main restricted universe multiverse
 
-# 预发布软件源，不建议启用
+# Pre-release software source, not recommended to enable
 # deb http://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy-proposed main restricted universe multiverse
 # # deb-src http://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy-proposed main restricted universe multiverse

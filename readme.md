@@ -1,6 +1,6 @@
 # OpenSN
 
-[中文版本](readme_zh.md)
+[Chinese Version](readme_zh.md)
 
 [TOC]
 

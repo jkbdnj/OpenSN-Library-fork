@@ -32,9 +32,9 @@ func PreviewFileHandler(ctx *gin.Context) {
 	}
 	switch fileType {
 	case utils.DirType:
-		previewText = "不支持预览文件夹，请下载查看"
+		previewText = "Folder preview is not supported, please download to view"
 	case utils.BinaryType:
-		previewText = "不支持预览二进制文件，请下载查看"
+		previewText = "Binary file preview is not supported, please download to view"
 	case utils.TextType:
 		f, err := os.Open(previewPath)
 		if err != nil {
@@ -63,7 +63,7 @@ func PreviewFileHandler(ctx *gin.Context) {
 		}
 		previewText = string(buf)
 	default:
-		previewText = "未知文件类型,请下载查看"
+		previewText = "Unknown file type, please download to view"
 	}
 	resp := ginmodel.JsonResp{
 		Code:    0,
@@ -111,7 +111,7 @@ func GetFileListHandler(ctx *gin.Context) {
 }
 
 func UploadFileHandler(ctx *gin.Context) {
-	// 单文件
+	// Single file
 	relativePath := ctx.Query("path")
 	file, err := ctx.FormFile("file")
 	if err != nil {
