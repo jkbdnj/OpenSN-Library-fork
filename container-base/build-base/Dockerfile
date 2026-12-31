@@ -5,7 +5,9 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # Log in with root privileges
 USER root 
-COPY materials/sources.list /etc/apt/sources.list 
+
+# BUILD FIX: commented out
+# COPY materials/sources.list /etc/apt/sources.list 
 RUN echo "net.ipv4.ip_forward = 1" >> /etc/sysctl.conf && sysctl -p
 RUN apt update && apt install -y iproute2 \
     frr \
