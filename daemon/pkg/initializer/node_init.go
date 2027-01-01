@@ -21,6 +21,7 @@ type Parameter struct {
 	NodeMode          string
 }
 
+// allocates atomically node ids
 func allocNodeIndex() error {
 
 	_, err := concurrency.NewSTM(utils.EtcdClient, func(s concurrency.STM) error {
