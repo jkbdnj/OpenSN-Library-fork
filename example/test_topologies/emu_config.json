@@ -1,6 +1,6 @@
 {
     "Satellite": {
-        "image": "docker.io/realssd/satellite-router",
+        "image": "realssd/satellite-router:latest",
         "container_envs": {},
         "resource_limit": {
             "nano_cpu": "50M",
@@ -8,7 +8,7 @@
         }
     },
     "GroundStation": {
-        "image": "docker.io/realssd/ground-station",
+        "image": "realssd/ground-station:latest",
         "container_envs": {},
         "resource_limit": {
             "nano_cpu": "50M",
