@@ -88,19 +88,19 @@ For the TLE (two/three-line element set) a good info source: [https://en.wikiped
   ],
   "links": [
     {
-      "end_indexes": ["<int>", "<int?"], // link between 2 instances (positions in the instances list)
+      "end_indexes": ["<int>", "<int>"], // link between 2 instances (positions in the instances list)
       "type": "<type>", // "vlink" and "fplink" supported
-      "init_parameter": { // for both types same params, defaults set in virtual_link.go and fix_physical_link.go
+      "init_parameter": { // for both types same params, defaults settings in virtual_link.go and fix_physical_link.go
+        "connect": "<int>", // 0/1
         "delay": "<delay_value>",
         "loss": "<loss_value>",
         "bandwidth": "<bandwidth_value>"
-      }, // 
-      "address_infos": [
+      },
+      "address_infos": [ // IP per link end, only IPV4 tag read by the satellite router (actively done by the python topology configurator)
         {},
         {}
       ],
-      "extra": {
-      }
+      "extra": {} // not used
     },
     // ...
   ]
