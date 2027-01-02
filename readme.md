@@ -1,6 +1,6 @@
 # Own notes
 
-This extends the the original [readme](./readme_original.md) for deeper understanding and by own testing. The "how to run" question in covered in the [original readme](./readme_original.md).
+This extends the [original readme](./readme_original.md) for deeper understanding and by own testing. The "how to run" question is covered in the [original readme](./readme_original.md).
 
 > emulation example 6(planes)x11(satellites)
 <div align="center">
@@ -32,7 +32,7 @@ The handlers can be found at [./daemon/pkg/handler/](./daemon/pkg/handler/).
 
 The handlers are registered in [./daemon/pkg/module/master_node_module.go](./daemon/pkg/module/master_node_module.go).
 
-The the API module (if master) is then run as a goroutine. If the daemon is not a master (but servant), it does not run the server. The servant node gets the instances it has to spawn/manage via `etcd`.
+The API module (if master) is then run as a goroutine. If the daemon is not a master (but servant), it does not run the server. The servant node gets the instances it has to spawn/manage via `etcd`.
 
 > api
 
@@ -54,7 +54,7 @@ The the API module (if master) is then run as a goroutine. If the daemon is not 
     - `GET /api/position/:instance_id` -> [./daemon/pkg/handler/position_handler.go:GetInstancePositionHandler](./daemon/pkg/handler/position_handler.go#L14)
   - `/api/node`
     - `GET /api/node` -> [./daemon/pkg/handler/node_handler.go:GetNodeListHandler](./daemon/pkg/handler/node_handler.go#L15)
-    - `GET /api/node/:node_id` -> [./daemon/pkg/handler/node_handler.go:GetNodeInfoHandler](./daemon/pkg/handler/node_handler.go#L52)
+    - `GET /api/node/:node_index` -> [./daemon/pkg/handler/node_handler.go:GetNodeInfoHandler](./daemon/pkg/handler/node_handler.go#L52)
   - `/api/instance`
     - `GET /api/instance` -> [./daemon/pkg/handler/instance_handler.go:GetInstanceListHandler](./daemon/pkg/handler/instance_handler.go#L101)
     - `GET /api/instance/:node_index/:instance_id` -> [./daemon/pkg/handler/instance_handler.go:GetInstanceInfoHandler](./daemon/pkg/handler/instance_handler.go#L167)
@@ -97,27 +97,34 @@ The the API module (if master) is then run as a goroutine. If the daemon is not 
 
 - [daemon](./daemon/)
   - [/config](./daemon/config/): app config utils
-  - [/data](./daemon/data/)
+  - [/data](./daemon/data/): instance pid utils
   - [/model](./daemon/model/): models (e.g., for the API, internal models)
   - [/pkg](./daemon/pkg)
     - [/arranger](./daemon/pkg/arranger/): reads available nodes and assigns instances to nodes
     - [/handler](./daemon/pkg/handler/): API handlers (e.g., influxDB, nodes, instances)
-    - [/initializer](./daemon/pkg/initializer/): gets connection setting (IP, MAC), connects to etcd, Docker, influxDB (servant asks master for this info), looks up its ID from etcd, collets node's data (e.g., free instances) and writes it to etcd
+    - [/initializer](./daemon/pkg/initializer/): gets connection setting (IP, MAC), connects to etcd, Docker, influxDB (servant asks master for this info), looks up its ID from etcd, collects node's data (e.g., free instances) and writes it to etcd
     - [/link](./daemon/pkg/link/)
       - [fix_physical_link.go](./daemon/pkg/link/fix_physical_link.go): utilities for adding physical device
       - [link_parser.go](./daemon/pkg/link/link_parser.go): utility for link parsing
       - [multiplex_physical_link.go](./daemon/pkg/link/multiplex_physical_link.go): not implemented
       - [virtual_link.go](./daemon/pkg/link/virtual_link.go): virtual link (veth, vxlan) utils (creation, teardown)
     - [/module](./daemon/pkg/module/) (modules run as goroutines spawned in [main.go](./daemon/main.go))
-      - [config_write_module.go](./daemon/pkg/module/config_write_module.go): instance config watching
-      - [instance_module.go](./daemon/pkg/module/instance_module.go): instance utils (e.g., container creation)
-      - [link_module.go](./daemon/pkg/module/link_module.go)
-      - [link_parameter_module.go](./daemon/pkg/module/link_parameter_module.go)
-      - [master_node_module.go](./daemon/pkg/module/master_node_module.go)
-      - [module_manager.go](./daemon/pkg/module/module_manager.go)
-      - [monitor_module.go](./daemon/pkg/module/monitor_module.go)
-      - [webshell_module.go](./daemon/pkg/module/webshell_module.go)
+      - [config_write_module.go](./daemon/pkg/module/config_write_module.go): instance config watcher that observes `instance_config/node_%d` then writes to mounted directory `share/topo/<instance_id>`
+      - [instance_module.go](./daemon/pkg/module/instance_module.go): instance utils (e.g., container creation or teardown) by observing the `/node_%d/instances` key in etcd
+      - [link_module.go](./daemon/pkg/module/link_module.go): creates/tears down links by observing the `/node_%d/links` in etcd
+      - [link_parameter_module.go](./daemon/pkg/module/link_parameter_module.go): modifies link parameters by observing the `/node_%d/link_parameter` and then reads the `/node_%d/links/<link_id>` and applies parameter change (connect, bandwidth, loss, delay)
+      - [master_node_module.go](./daemon/pkg/module/master_node_module.go): the API when master
+      - [module_manager.go](./daemon/pkg/module/module_manager.go): base struct for all modules
+      - [monitor_module.go](./daemon/pkg/module/monitor_module.go): uploads node (CPU usage, memory usage, memory swap)/instances (CPU usage, memory usage, memory swap) performance data and link data (send/receive and send/receive drop/error bytes/packets per second) to influxDB
+      - [webshell_module.go](./daemon/pkg/module/webshell_module.go): starts/updates webshell (gotty) by observing `/node_%d/webshell_request` then manipulating the `/node_%d/webshell_info/<webshell_id>` key (master writes request, the host reads request then spawns/deletes it and writes info)
     - [/synchronizer](./daemon/pkg/synchronizer/)
+      - [emulation_config.go](./daemon/pkg/synchronizer/emulation_config.go): utils to get/update emulation info from etcd
+      - [instance.go](./daemon/pkg/synchronizer/instance.go): utils to get/add/update instance info, get list of instances, remove instance from etcd
+      - [link.go](./daemon/pkg/synchronizer/link.go): utils to get/add/update link info, get link list, update link parameters from etcd
+      - [metrics.go](./daemon/pkg/synchronizer/metrics.go): node/instance/link data retrieval from influxDB
+      - [node.go](./daemon/pkg/synchronizer/node.go): utils to add/get/delete/update node and get node list from etcd
+      - [position.go](./daemon/pkg/synchronizer/position.go): utils to get positions of single/all instances
+      - [webshell.go](./daemon/pkg/synchronizer/webshell.go): webshell utils (add/update/delete webshell request/info)
   - [/scripts](./daemon/scripts/)
     - [start_depend_service.sh](./daemon/scripts/start_depend_service.sh): script for running the dependencies (etcd, influxdb, codeserver)
     - [kernel_setting.sh](./daemon/scripts/kernel_setting.sh): sets up inotify watcher limits, IPv4/6 neighbor tables, iptables
