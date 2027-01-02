@@ -9,22 +9,108 @@ This extends the [original readme](./readme_original.md) for deeper understandin
 
 ## config files
 
-> app config
+> app config for NodeDaemon ([ref](./readme_original.md?plain=1#L110-L136))
 
-```json
+```jsonc
+{
+  "app": { // configuration related to NodeDaemon startup
+    "is_servant": false, // whether to start as a slave node, set to false to start as a master node
+    "master_address": "172.16.208.128", // IP address of the master node, effective only for slave nodes for interaction with the master node
+    "listen_port": 8080, // HTTP service listening port, effective only for the master node
+    "enable_monitor": true, // whether to enable load monitoring service for the simulation environment, recommended to enable, otherwise there will be many annoying warnings in the logs
+    "interface_name": "ens160", // name of the main network card, the first IPv4 address of this network card will be used as the machine address, the master_address of slave nodes will be the machine address of the master node
+    "debug": false, // whether to enable debug mode (outputs debug logs)
+    "instance_capacity": 400, // capacity of container nodes on a single machine, the number of containers deployed on a single machine does not exceed this number
+    "monitor_interval": 1, // load monitoring sampling interval, in seconds
+    "parallel_num": 64 // degree of parallelism, the maximum number of container start/stop tasks executed simultaneously is parallel_num, the maximum number of link change tasks executed simultaneously is 4 * parallel_num 
+  },
+  "dependency": { // configuration related to dependency services, keep default if unsure
+    "etcd_port": 2379,
+    "influxdb_port": 8086,
+    "influxdb_token": "1145141919810",
+    "influxdb_org": "satellite_emulator",
+    "influxdb_bucket": "monitor",
+    "code_server_port": 8079,
+    "docker_host_path": "/var/run/docker.sock"
+  }
+}
 ```
 
-> emulation config
+> emulation config ([code source](./daemon/model/ginmodel/emulation_config_model.go), [official docker docs for resource limits](https://docs.docker.com/engine/containers/resource_constraints/))
 
-```json
+```jsonc
+{
+  "<instance_type>": { // name of an instance type used in the emulation
+    "image": "<docker_image>", // image reference
+    "container_envs": { // list of container env variables
+      "<env_variable>": "<value>"
+    },
+    "resource_limit": { // container resource limits 
+      "nano_cpu": "<value>", // used to compute the CPUQuota = ((nano_cpu / 1e9) * CPUPeriod) + 1 (computes microseconds per period, the period is internally set to 5000 microseconds)
+      "memory_byte": "<value>" // cap on memory in bytes
+    }
+  },
+  // ...
+}
 ```
 
-> topology config
+> topology config ([code source](./daemon/model/ginmodel/emulation_config_model.go))
 
-```json
+For the TLE (two/three-line element set) a good info source: [https://en.wikipedia.org/wiki/Two-line_element_set#Format](https://en.wikipedia.org/wiki/Two-line_element_set#Format).
+
+```jsonc
+{
+  "instances": [
+    {
+      "type": "<instance_type>", // type defined in the emulation config
+      "extra": { 
+        "TLE_0": "<satellite_name>", // satellite name
+        "TLE_1": "<tle_line_1>",
+        "TLE_2": "<tle_line_2>",
+        "Area": "<ospf_area>", // ospf area
+        "OrbitIndex": "<orbit_index>", // what orbit the satellite is in
+        "SatelliteIndex": "<satellite_index>", // id of a satellite within and orbit
+        "longitude": "<longitude>", // e.g, for aground station
+        "latitude": "<latitude>", // e.g, for aground station
+        "altitude": "<altitude>" // e.g, for aground station
+      },
+      "device_need": [ // network cards (meant for real hardware)
+        {
+          "<device_name>": {
+            "dev_name": "<device_name>",
+            "num_need": "<count>",
+            "is_multiplex": "<bool>" // bool
+          }
+        }
+      ]
+    },
+    // ...
+  ],
+  "links": [
+    {
+      "end_indexes": ["<int>", "<int?"], // link between 2 instances (positions in the instances list)
+      "type": "<type>", // "vlink" and "fplink" supported
+      "init_parameter": { // for both types same params, defaults set in virtual_link.go and fix_physical_link.go
+        "delay": "<delay_value>",
+        "loss": "<loss_value>",
+        "bandwidth": "<bandwidth_value>"
+      }, // 
+      "address_infos": [
+        {},
+        {}
+      ],
+      "extra": {
+      }
+    },
+    // ...
+  ]
+}
+
 ```
 
-## daemon API
+## daemon (master node)
+
+### api
 
 The interface models can be found at [./daemon/model/ginmodel](./daemon/model/ginmodel/).
 
@@ -33,8 +119,6 @@ The handlers can be found at [./daemon/pkg/handler/](./daemon/pkg/handler/).
 The handlers are registered in [./daemon/pkg/module/master_node_module.go](./daemon/pkg/module/master_node_module.go).
 
 The API module (if master) is then run as a goroutine. If the daemon is not a master (but servant), it does not run the server. The servant node gets the instances it has to spawn/manage via `etcd`.
-
-> api
 
 - `/api` (largely for the UI)
   - `/api/platform`
@@ -93,7 +177,7 @@ The API module (if master) is then run as a goroutine. If the daemon is not a ma
     - `GET api/file/preview` -> [./daemon/pkg/handler/file_handler.go:PreviewFileHandler](./daemon/pkg/handler/file_handler.go#L17)
     - `GET api/file/download/:file_name` -> [./daemon/pkg/handler/file_handler.go:DownloadFileHandler](./daemon/pkg/handler/file_handler.go#L172)
 
-## daemon structure
+### structure
 
 - [daemon](./daemon/)
   - [/config](./daemon/config/): app config utils
@@ -133,7 +217,7 @@ The API module (if master) is then run as a goroutine. If the daemon is not a ma
   - [/utils](./daemon/utils/): different utils
   - [main.go](./daemon/main.go): runs the daemon
 
-## inner workings
+### inner workings
 
 > general workings
 
@@ -143,6 +227,8 @@ The API module (if master) is then run as a goroutine. If the daemon is not a ma
 
 > topology config
 
+## daemon (satellite/ground station)
+
 ## dependencies
 
 - etcd:
@@ -150,8 +236,6 @@ The API module (if master) is then run as a goroutine. If the daemon is not a ma
 - codeserver:
 
 ## python SDK
-
-## etcd keys overview
 
 ## build fixes
 
